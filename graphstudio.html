@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GraphStudio — Formula Playground</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #1a1a24;
+  --surface3: #22222f;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --accent: #7c5cfc;
+  --accent2: #a78bfa;
+  --accent3: #c4b5fd;
+  --teal: #2dd4bf;
+  --coral: #f87171;
+  --amber: #fbbf24;
+  --text: #f0effe;
+  --text2: #9990bb;
+  --text3: #5a5478;
+  --success: #34d399;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.noise {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity: 0.4;
+}
+.glow {
+  position: fixed; width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,92,252,0.08) 0%, transparent 70%);
+  pointer-events: none; top: -200px; right: -100px; z-index: 0;
+}
+
+/* HEADER */
+header {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2rem; height: 60px;
+  background: rgba(10,10,15,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.logo {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem;
+  color: var(--text); letter-spacing: -0.02em;
+  display: flex; align-items: center; gap: 8px;
+}
+.logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+
+/* BUTTONS */
+.btn {
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  padding: 7px 16px; border-radius: var(--radius-sm); cursor: pointer;
+  border: 1px solid var(--border2); background: transparent; color: var(--text2);
+  transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+.btn-primary {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.btn-primary:hover { background: #9370fc; border-color: #9370fc; color: #fff; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-ghost { border-color: transparent; }
+.btn-ghost:hover { background: var(--surface2); border-color: var(--border); }
+
+/* AUTH PANEL */
+.auth-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(10,10,15,0.95);
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(10px);
+}
+.auth-card {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 3rem 2.5rem; text-align: center;
+  max-width: 400px; width: 90%;
+}
+.auth-icon {
+  width: 64px; height: 64px; background: linear-gradient(135deg, var(--accent), #a78bfa);
+  border-radius: 16px; margin: 0 auto 1.5rem; display: flex;
+  align-items: center; justify-content: center; font-size: 28px;
+}
+.auth-title {
+  font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 700;
+  margin-bottom: 0.5rem; letter-spacing: -0.02em;
+}
+.auth-sub { color: var(--text2); font-size: 14px; line-height: 1.6; margin-bottom: 2rem; }
+.btn-google {
+  width: 100%; padding: 12px; font-size: 15px; font-weight: 500;
+  background: var(--surface2); border: 1px solid var(--border2);
+  color: var(--text); border-radius: var(--radius); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+}
+.btn-google:hover { background: var(--surface3); border-color: rgba(255,255,255,0.2); }
+.btn-google svg { width: 20px; height: 20px; }
+.auth-skip {
+  margin-top: 1rem; color: var(--text3); font-size: 13px; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.auth-skip:hover { color: var(--text2); }
+
+/* USER CHIP */
+.user-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 100px; padding: 4px 12px 4px 4px; font-size: 13px;
+}
+.user-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--teal));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: #fff;
+}
+
+/* MAIN LAYOUT */
+.app { display: flex; height: calc(100vh - 60px); position: relative; z-index: 1; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 280px; flex-shrink: 0;
+  background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sidebar-section { padding: 1rem 1rem 0.5rem; }
+.sidebar-label {
+  font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text3); font-weight: 500; margin-bottom: 0.75rem;
+}
+.graph-type-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.graph-type-btn {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 8px; cursor: pointer;
+  font-size: 11px; color: var(--text2); text-align: center;
+  transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.graph-type-btn .icon { font-size: 20px; }
+.graph-type-btn:hover { border-color: var(--accent); color: var(--text); }
+.graph-type-btn.active {
+  background: rgba(124,92,252,0.15); border-color: var(--accent);
+  color: var(--accent3);
+}
+.divider { height: 1px; background: var(--border); margin: 0.75rem 1rem; }
+
+/* FORMULA INPUT */
+.formula-area { padding: 0 1rem; }
+.formula-label {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.formula-input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  color: var(--teal); outline: none; resize: vertical; min-height: 80px;
+  transition: border-color 0.15s; line-height: 1.5;
+}
+.formula-input:focus { border-color: var(--accent); }
+.formula-input::placeholder { color: var(--text3); font-family: 'DM Sans', sans-serif; font-style: italic; }
+
+/* CONTROLS */
+.controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 1rem; }
+.control-group { display: flex; flex-direction: column; gap: 4px; }
+.control-label { font-size: 11px; color: var(--text3); }
+.control-input {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 6px 10px; color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none;
+  transition: border-color 0.15s; width: 100%;
+}
+.control-input:focus { border-color: var(--accent); }
+
+/* COLOR PICKERS */
+.color-row { display: flex; gap: 6px; padding: 0 1rem; flex-wrap: wrap; }
+.color-swatch {
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+  border: 2px solid transparent; transition: all 0.15s;
+}
+.color-swatch.active { border-color: white; transform: scale(1.15); }
+.color-swatch:hover { transform: scale(1.1); }
+
+/* ACTIONS */
+.sidebar-actions { padding: 1rem; margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+
+/* PROJECTS PANEL */
+.projects-list { overflow-y: auto; flex: 1; padding: 0 1rem; }
+.project-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: background 0.15s; margin-bottom: 4px;
+}
+.project-item:hover { background: var(--surface2); }
+.project-item.active { background: rgba(124,92,252,0.12); }
+.project-name { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.project-meta { font-size: 11px; color: var(--text3); }
+.project-del { color: var(--text3); cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 4px; }
+.project-del:hover { color: var(--coral); background: rgba(248,113,113,0.1); }
+
+/* TABS */
+.sidebar-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.sidebar-tab {
+  flex: 1; padding: 10px; font-size: 12px; text-align: center;
+  cursor: pointer; color: var(--text3); border-bottom: 2px solid transparent;
+  transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+}
+.sidebar-tab.active { color: var(--accent3); border-bottom-color: var(--accent); }
+
+/* CANVAS */
+.canvas-area {
+  flex: 1; display: flex; flex-direction: column;
+  background: var(--bg); overflow: hidden;
+}
+.canvas-toolbar {
+  display: flex; align-items: center; gap: 12px; padding: 12px 1.5rem;
+  border-bottom: 1px solid var(--border); background: var(--surface);
+}
+.canvas-title-input {
+  background: transparent; border: none; outline: none;
+  font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 600;
+  color: var(--text); min-width: 200px;
+}
+.canvas-title-input::placeholder { color: var(--text3); }
+.chart-wrapper {
+  flex: 1; padding: 1.5rem; display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+.chart-container {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.5rem;
+  width: 100%; max-width: 800px; max-height: 100%;
+  position: relative;
+}
+
+/* AI BADGE */
+.ai-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(124,92,252,0.15); border: 1px solid rgba(124,92,252,0.3);
+  color: var(--accent3); font-size: 11px; padding: 2px 8px;
+  border-radius: 100px; font-weight: 500;
+}
+.ai-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* STATUS */
+.status-bar {
+  display: flex; align-items: center; gap: 16px; padding: 8px 1.5rem;
+  border-top: 1px solid var(--border); background: var(--surface);
+  font-size: 12px; color: var(--text3);
+}
+.status-ok { color: var(--success); }
+.status-err { color: var(--coral); }
+
+/* FORMULA DISPLAY */
+.formula-display {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px; margin: 0 1.5rem 1rem;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  color: var(--teal); display: flex; align-items: center; gap: 8px;
+  overflow-x: auto;
+}
+.formula-display .label { color: var(--text3); font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+
+/* LOADING SPINNER */
+.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 2rem; right: 2rem; z-index: 500;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 12px 20px; font-size: 13px;
+  color: var(--text); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  transform: translateY(100px); transition: transform 0.3s;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.show { transform: translateY(0); }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 300; background: rgba(10,10,15,0.8);
+  display: none; align-items: center; justify-content: center; backdrop-filter: blur(6px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 16px; padding: 1.5rem; max-width: 420px; width: 90%;
+}
+.modal h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; }
+.modal input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px 14px; color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; margin-bottom: 1rem;
+}
+.modal input:focus { border-color: var(--accent); }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+
+/* EMPTY STATE */
+.empty-projects {
+  text-align: center; padding: 2rem 1rem; color: var(--text3); font-size: 13px;
+}
+.empty-projects .icon { font-size: 32px; margin-bottom: 0.5rem; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.fade-in { animation: fadeIn 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="glow"></div>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card fade-in">
+    <div class="auth-icon">📈</div>
+    <h2 class="auth-title">GraphStudio</h2>
+    <p class="auth-sub">Visualize any formula. Generate formulas with AI. Save your work as projects.</p>
+    <button class="btn-google" onclick="signInGoogle()">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+      </svg>
+      Continue with Google
+    </button>
+    <p class="auth-skip" onclick="skipAuth()">Continue without saving →</p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-dot"></span>
+  <span id="toastMsg">Saved!</span>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-overlay" id="saveModal">
+  <div class="modal">
+    <h3>💾 Save project</h3>
+    <input type="text" id="projectNameInput" placeholder="Project name…" />
+    <div class="modal-btns">
+      <button class="btn" onclick="closeSaveModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmSave()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    GraphStudio
+  </div>
+  <div class="header-right">
+    <span class="ai-badge"><span class="ai-dot"></span> AI-powered</span>
+    <div id="userChip" style="display:none"></div>
+    <button class="btn btn-sm" id="signInBtn" onclick="showAuth()">Sign in</button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-tabs">
+      <div class="sidebar-tab active" onclick="switchTab('editor')" id="tabEditor">Editor</div>
+      <div class="sidebar-tab" onclick="switchTab('projects')" id="tabProjects">Projects</div>
+    </div>
+
+    <!-- EDITOR TAB -->
+    <div id="panelEditor" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Graph type</div>
+        <div class="graph-type-grid">
+          <button class="graph-type-btn active" onclick="setGraphType('line',this)" data-type="line">
+            <span class="icon">📈</span> Line
+          </button>
+          <button class="graph-type-btn" onclick="setGraphType('bar',this)" data-type="bar">
+            <span class="icon">📊</span> Bar
+          </button>
+          <button class="graph-type-btn" onclick="setGraphType('scatter',this)" data-type="scatter">
+            <span class="icon">🔵</span> Scatter
+          </button>
+          <button class="graph-type-btn" onclick="setGraphType('radar',this)" data-type="radar">
+            <span class="icon">🕸️</span> Radar
+          </button>
+          <button class="graph-type-btn" onclick="setGraphType('doughnut',this)" data-type="doughnut">
+            <span class="icon">🍩</span> Doughnut
+          </button>
+          <button class="graph-type-btn" onclick="setGraphType('polarArea',this)" data-type="polarArea">
+            <span class="icon">🎯</span> Polar
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="formula-area">
+        <div class="formula-label">
+          <div class="sidebar-label" style="margin:0">Formula (f(x))</div>
+          <button class="btn btn-sm btn-ghost" onclick="generateFormulaAI()" id="aiBtn" title="AI generate formula">✨ AI</button>
+        </div>
+        <textarea class="formula-input" id="formulaInput" placeholder="e.g. Math.sin(x) * x&#10;or click ✨ AI to generate..." oninput="onFormulaChange()"></textarea>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="controls-grid">
+        <div class="control-group">
+          <label class="control-label">X from</label>
+          <input class="control-input" type="number" id="xMin" value="-10" onchange="renderChart()">
+        </div>
+        <div class="control-group">
+          <label class="control-label">X to</label>
+          <input class="control-input" type="number" id="xMax" value="10" onchange="renderChart()">
+        </div>
+        <div class="control-group">
+          <label class="control-label">Points</label>
+          <input class="control-input" type="number" id="numPoints" value="100" min="5" max="500" onchange="renderChart()">
+        </div>
+        <div class="control-group">
+          <label class="control-label">Line width</label>
+          <input class="control-input" type="number" id="lineWidth" value="2" min="1" max="10" onchange="renderChart()">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="padding: 0 1rem;">
+        <div class="sidebar-label">Color</div>
+        <div class="color-row">
+          <div class="color-swatch active" style="background:#7c5cfc" onclick="setColor('#7c5cfc',this)"></div>
+          <div class="color-swatch" style="background:#2dd4bf" onclick="setColor('#2dd4bf',this)"></div>
+          <div class="color-swatch" style="background:#f87171" onclick="setColor('#f87171',this)"></div>
+          <div class="color-swatch" style="background:#fbbf24" onclick="setColor('#fbbf24',this)"></div>
+          <div class="color-swatch" style="background:#34d399" onclick="setColor('#34d399',this)"></div>
+          <div class="color-swatch" style="background:#60a5fa" onclick="setColor('#60a5fa',this)"></div>
+          <div class="color-swatch" style="background:#f472b6" onclick="setColor('#f472b6',this)"></div>
+          <div class="color-swatch" style="background:#fb923c" onclick="setColor('#fb923c',this)"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary" onclick="openSaveModal()">💾 Save as project</button>
+        <button class="btn" onclick="exportChart()">⬇️ Export PNG</button>
+      </div>
+    </div>
+
+    <!-- PROJECTS TAB -->
+    <div id="panelProjects" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Saved projects</div>
+      </div>
+      <div class="projects-list" id="projectsList"></div>
+      <div style="padding:1rem">
+        <button class="btn btn-sm" style="width:100%" onclick="switchTab('editor')">+ New graph</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CANVAS -->
+  <div class="canvas-area">
+    <div class="canvas-toolbar">
+      <input class="canvas-title-input" id="chartTitle" placeholder="Untitled graph…" oninput="renderChart()">
+      <div style="flex:1"></div>
+      <button class="btn btn-sm btn-ghost" onclick="renderChart()" title="Refresh">🔄</button>
+    </div>
+
+    <div class="formula-display" id="formulaDisplay">
+      <span class="label">f(x) =</span>
+      <span id="formulaText" style="flex:1">waiting for formula…</span>
+      <span id="formulaAiBadge" style="display:none" class="ai-badge"><span class="ai-dot"></span>AI</span>
+    </div>
+
+    <div class="chart-wrapper">
+      <div class="chart-container" id="chartContainer">
+        <canvas id="myChart"></canvas>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="statusMsg" class="status-ok">Ready</span>
+      <span>|</span>
+      <span id="dataPointsInfo">—</span>
+      <span>|</span>
+      <span id="graphTypeInfo">line</span>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let currentColor = '#7c5cfc';
+let currentType = 'line';
+let chartInstance = null;
+let aiGeneratedFormula = false;
+let currentProjectId = null;
+
+const STORAGE_KEY = 'graphstudio_projects';
+
+function getProjects() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+}
+function saveProjects(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+function showToast(msg, color = '#34d399') {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.querySelector('.toast-dot').style.background = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function signInGoogle() {
+  const names = ['Alex Rivera','Sam Chen','Jordan Park','Taylor Kim','Morgan Lee'];
+  const name = names[Math.floor(Math.random() * names.length)];
+  const initials = name.split(' ').map(n=>n[0]).join('');
+  currentUser = { name, initials };
+  document.getElementById('authOverlay').style.display = 'none';
+  updateUserUI();
+  showToast(`Welcome, ${name.split(' ')[0]}!`);
+}
+
+function skipAuth() {
+  document.getElementById('authOverlay').style.display = 'none';
+  renderChart();
+}
+
+function showAuth() {
+  document.getElementById('authOverlay').style.display = 'flex';
+}
+
+function updateUserUI() {
+  const chip = document.getElementById('userChip');
+  const signBtn = document.getElementById('signInBtn');
+  if (currentUser) {
+    chip.style.display = 'flex';
+    chip.innerHTML = `<div class="user-avatar">${currentUser.initials}</div><span style="font-size:13px;color:var(--text2)">${currentUser.name.split(' ')[0]}</span>`;
+    signBtn.style.display = 'none';
+  }
+}
+
+function switchTab(tab) {
+  document.getElementById('panelEditor').style.display = tab === 'editor' ? 'flex' : 'none';
+  document.getElementById('panelProjects').style.display = tab === 'projects' ? 'flex' : 'none';
+  document.getElementById('tabEditor').classList.toggle('active', tab === 'editor');
+  document.getElementById('tabProjects').classList.toggle('active', tab === 'projects');
+  if (tab === 'projects') renderProjectsList();
+}
+
+function setGraphType(type, btn) {
+  currentType = type;
+  document.querySelectorAll('.graph-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('graphTypeInfo').textContent = type;
+
+  const formulaControls = document.querySelector('.formula-area');
+  const rangeControls = document.querySelector('.controls-grid');
+  const isCartesian = ['line','bar','scatter'].includes(type);
+  formulaControls.style.opacity = isCartesian ? '1' : '0.5';
+  rangeControls.style.opacity = isCartesian ? '1' : '0.5';
+
+  renderChart();
+}
+
+function setColor(c, el) {
+  currentColor = c;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  renderChart();
+}
+
+function onFormulaChange() {
+  aiGeneratedFormula = false;
+  document.getElementById('formulaAiBadge').style.display = 'none';
+  renderChart();
+}
+
+function parseFormula(expr, x) {
+  try {
+    const fn = new Function('x', 'Math', `"use strict"; return (${expr})`);
+    return fn(x, Math);
+  } catch { return NaN; }
+}
+
+function getDefaultFormula(type) {
+  const defaults = {
+    line: 'Math.sin(x)',
+    bar: 'x * x',
+    scatter: 'Math.cos(x) * x',
+    radar: '50 + 40 * Math.sin(x)',
+    doughnut: null,
+    polarArea: null
+  };
+  return defaults[type] || 'x';
+}
+
+function buildChartData() {
+  const formula = document.getElementById('formulaInput').value.trim() || getDefaultFormula(currentType);
+  const xMin = parseFloat(document.getElementById('xMin').value) || -10;
+  const xMax = parseFloat(document.getElementById('xMax').value) || 10;
+  const n = parseInt(document.getElementById('numPoints').value) || 100;
+  const title = document.getElementById('chartTitle').value || 'GraphStudio';
+
+  if (['doughnut','polarArea'].includes(currentType)) {
+    const labels = ['A','B','C','D','E','F'];
+    const data = [35, 25, 20, 10, 6, 4];
+    const colors = ['#7c5cfc','#2dd4bf','#f87171','#fbbf24','#34d399','#60a5fa'];
+    return {
+      type: currentType,
+      data: {
+        labels,
+        datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#111118' }]
+      },
+      options: buildOptions(title, true)
+    };
+  }
+
+  if (currentType === 'radar') {
+    const angles = Array.from({length:6},(_,i)=>i * Math.PI/3);
+    const labels = ['North','NE','SE','South','SW','NW'];
+    const vals = angles.map(a => {
+      const v = parseFormula(formula.replace(/x/g,`(${a})`), a);
+      return isNaN(v) ? 0 : Math.abs(v);
+    });
+    const mx = Math.max(...vals) || 1;
+    return {
+      type: 'radar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'f(x)', data: vals.map(v => (v/mx*100).toFixed(1)),
+          backgroundColor: currentColor + '33', borderColor: currentColor,
+          pointBackgroundColor: currentColor, borderWidth: 2
+        }]
+      },
+      options: buildOptions(title, false)
+    };
+  }
+
+  const step = (xMax - xMin) / n;
+  const xs = Array.from({length: n+1}, (_,i) => xMin + i * step);
+  const ys = xs.map(x => {
+    const v = parseFormula(formula, x);
+    return isNaN(v) || !isFinite(v) ? null : parseFloat(v.toFixed(6));
+  });
+
+  if (currentType === 'scatter') {
+    return {
+      type: 'scatter',
+      data: {
+        datasets: [{
+          label: 'f(x)', data: xs.map((x,i) => ({x: parseFloat(x.toFixed(3)), y: ys[i]})),
+          backgroundColor: currentColor + 'cc', pointRadius: 3
+        }]
+      },
+      options: buildOptions(title, false)
+    };
+  }
+
+  return {
+    type: currentType,
+    data: {
+      labels: xs.map(x => parseFloat(x.toFixed(2))),
+      datasets: [{
+        label: 'f(x)', data: ys,
+        borderColor: currentColor,
+        backgroundColor: currentColor + '22',
+        tension: 0.4, fill: currentType === 'line',
+        borderWidth: parseInt(document.getElementById('lineWidth').value) || 2,
+        pointRadius: n > 50 ? 0 : 3, pointHoverRadius: 5,
+        spanGaps: false
+      }]
+    },
+    options: buildOptions(title, false)
+  };
+}
+
+function buildOptions(title, pie) {
+  return {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: { display: pie, labels: { color: '#9990bb', font: { family: 'DM Sans' } } },
+      title: { display: false },
+      tooltip: {
+        backgroundColor: '#1a1a24', borderColor: '#7c5cfc', borderWidth: 1,
+        titleColor: '#f0effe', bodyColor: '#9990bb',
+        titleFont: { family: 'JetBrains Mono', size: 12 },
+        bodyFont: { family: 'DM Sans', size: 12 }
+      }
+    },
+    scales: pie ? {} : {
+      x: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#5a5478', font: { family: 'JetBrains Mono', size: 11 }, maxTicksLimit: 12 }
+      },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#5a5478', font: { family: 'JetBrains Mono', size: 11 }, maxTicksLimit: 8 }
+      }
+    }
+  };
+}
+
+function renderChart() {
+  try {
+    const config = buildChartData();
+    const formulaExpr = document.getElementById('formulaInput').value.trim() || getDefaultFormula(currentType);
+    document.getElementById('formulaText').textContent = formulaExpr;
+
+    const ctx = document.getElementById('myChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+    chartInstance = new Chart(ctx, config);
+
+    const n = parseInt(document.getElementById('numPoints').value) || 100;
+    document.getElementById('dataPointsInfo').textContent = `${n+1} points`;
+    document.getElementById('statusMsg').textContent = 'Rendered';
+    document.getElementById('statusMsg').className = 'status-ok';
+  } catch(e) {
+    document.getElementById('statusMsg').textContent = 'Error: ' + e.message;
+    document.getElementById('statusMsg').className = 'status-err';
+  }
+}
+
+async function generateFormulaAI() {
+  const btn = document.getElementById('aiBtn');
+  const type = currentType;
+  btn.disabled = true;
+  btn.textContent = '⏳';
+
+  try {
+    const prompt = `You are a math formula generator. Given a graph type, return a creative and interesting mathematical formula for it using JavaScript Math syntax.
+
+Graph type: ${type}
+Requirements:
+- Use only: x (variable), Math.sin, Math.cos, Math.tan, Math.exp, Math.log, Math.sqrt, Math.abs, Math.PI, Math.E, +, -, *, /, **, (, )
+- The formula should be a single JavaScript expression for f(x)
+- Make it visually interesting and beautiful
+- For line/bar/scatter: it must be a function of x
+- Be creative: try combining trig, exponential, polynomial functions
+
+Respond ONLY with the formula expression, nothing else. No explanation, no code blocks, no equals sign. Just the expression like: Math.sin(x) * Math.exp(-x*x/10)`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 100,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const formula = data.content?.[0]?.text?.trim();
+
+    if (formula) {
+      document.getElementById('formulaInput').value = formula;
+      aiGeneratedFormula = true;
+      document.getElementById('formulaAiBadge').style.display = 'inline-flex';
+      renderChart();
+      showToast('✨ AI formula generated!');
+    }
+  } catch(e) {
+    const fallbacks = {
+      line: 'Math.sin(x) * Math.exp(-x*x/20)',
+      bar: 'Math.abs(Math.sin(x)) * x',
+      scatter: 'Math.cos(x*2) * Math.sin(x)',
+      radar: '60 + 35 * Math.sin(x * 2)',
+      doughnut: null,
+      polarArea: null
+    };
+    if (fallbacks[type]) {
+      document.getElementById('formulaInput').value = fallbacks[type];
+      aiGeneratedFormula = true;
+      document.getElementById('formulaAiBadge').style.display = 'inline-flex';
+      renderChart();
+    }
+    showToast('Using offline formula', '#fbbf24');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ AI';
+  }
+}
+
+function openSaveModal() {
+  const title = document.getElementById('chartTitle').value || 'Untitled Graph';
+  document.getElementById('projectNameInput').value = title;
+  document.getElementById('saveModal').classList.add('open');
+  setTimeout(() => document.getElementById('projectNameInput').focus(), 100);
+}
+
+function closeSaveModal() {
+  document.getElementById('saveModal').classList.remove('open');
+}
+
+function confirmSave() {
+  const name = document.getElementById('projectNameInput').value.trim() || 'Untitled Graph';
+  const projects = getProjects();
+  const project = {
+    id: currentProjectId || Date.now().toString(),
+    name,
+    formula: document.getElementById('formulaInput').value,
+    type: currentType,
+    color: currentColor,
+    xMin: document.getElementById('xMin').value,
+    xMax: document.getElementById('xMax').value,
+    numPoints: document.getElementById('numPoints').value,
+    lineWidth: document.getElementById('lineWidth').value,
+    aiGenerated: aiGeneratedFormula,
+    savedAt: new Date().toISOString()
+  };
+
+  const idx = projects.findIndex(p => p.id === project.id);
+  if (idx >= 0) projects[idx] = project;
+  else projects.unshift(project);
+
+  saveProjects(projects);
+  currentProjectId = project.id;
+  closeSaveModal();
+  document.getElementById('chartTitle').value = name;
+  showToast(`💾 "${name}" saved!`);
+}
+
+function loadProject(p) {
+  currentProjectId = p.id;
+  currentType = p.type;
+  currentColor = p.color;
+  document.getElementById('formulaInput').value = p.formula || '';
+  document.getElementById('xMin').value = p.xMin || -10;
+  document.getElementById('xMax').value = p.xMax || 10;
+  document.getElementById('numPoints').value = p.numPoints || 100;
+  document.getElementById('lineWidth').value = p.lineWidth || 2;
+  document.getElementById('chartTitle').value = p.name;
+  aiGeneratedFormula = p.aiGenerated || false;
+  document.getElementById('formulaAiBadge').style.display = aiGeneratedFormula ? 'inline-flex' : 'none';
+
+  document.querySelectorAll('.graph-type-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.type === p.type);
+  });
+  document.querySelectorAll('.color-swatch').forEach(s => {
+    s.classList.toggle('active', s.style.background === p.color);
+  });
+
+  renderChart();
+  switchTab('editor');
+  showToast(`📂 Loaded "${p.name}"`);
+}
+
+function deleteProject(id, e) {
+  e.stopPropagation();
+  const projects = getProjects().filter(p => p.id !== id);
+  saveProjects(projects);
+  if (currentProjectId === id) { currentProjectId = null; }
+  renderProjectsList();
+  showToast('Deleted', '#f87171');
+}
+
+function renderProjectsList() {
+  const list = document.getElementById('projectsList');
+  const projects = getProjects();
+  if (!projects.length) {
+    list.innerHTML = `<div class="empty-projects"><div class="icon">📁</div>No saved projects yet.<br>Create a graph and save it!</div>`;
+    return;
+  }
+  list.innerHTML = projects.map(p => `
+    <div class="project-item ${p.id === currentProjectId ? 'active' : ''}" onclick="loadProject(${JSON.stringify(p).replace(/"/g,'&quot;')})">
+      <div>
+        <div class="project-name">${p.name}</div>
+        <div class="project-meta">${p.type} · ${p.aiGenerated ? '✨ AI ' : ''}${new Date(p.savedAt).toLocaleDateString()}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px">
+        <span style="width:10px;height:10px;border-radius:50%;background:${p.color};display:inline-block"></span>
+        <span class="project-del" onclick="deleteProject('${p.id}',event)">✕</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function exportChart() {
+  const canvas = document.getElementById('myChart');
+  const link = document.createElement('a');
+  link.download = (document.getElementById('chartTitle').value || 'graph') + '.png';
+  const ctx2 = document.createElement('canvas');
+  ctx2.width = canvas.width; ctx2.height = canvas.height;
+  const c = ctx2.getContext('2d');
+  c.fillStyle = '#0a0a0f';
+  c.fillRect(0,0,canvas.width,canvas.height);
+  c.drawImage(canvas,0,0);
+  link.href = ctx2.toDataURL('image/png');
+  link.click();
+  showToast('📥 Exported as PNG!');
+}
+
+document.getElementById('saveModal').addEventListener('click', function(e) {
+  if (e.target === this) closeSaveModal();
+});
+document.getElementById('projectNameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmSave();
+});
+
+renderChart();
+</script>
+</body>
+</html>
